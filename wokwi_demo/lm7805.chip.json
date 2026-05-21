@@ -1,0 +1,13 @@
+{
+  "name": "LM7805",
+  "author": "OSCI-BP",
+  "pins": [
+    { "number": 1, "name": "IN",  "x": 0, "y": 1, "side": "left",   "description": "Input 7V-35V (11.1V battery)"  },
+    { "number": 2, "name": "GND", "x": 2, "y": 3, "side": "bottom", "description": "Common ground"                 },
+    { "number": 3, "name": "OUT", "x": 4, "y": 1, "side": "right",  "description": "Regulated 5V output"           }
+  ],
+  "w": 4, "h": 3,
+  "color": "#555555",
+  "borderRadius": 1,
+  "description": "LM7805 +5V Voltage Regulator — powers MCU, LCD, HC-05, HX711, sensor"
+}

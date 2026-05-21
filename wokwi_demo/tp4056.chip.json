@@ -1,0 +1,14 @@
+{
+  "name": "TP4056",
+  "author": "OSCI-BP",
+  "pins": [
+    { "number": 1, "name": "IN+",  "x": 0, "y": 0.8, "side": "left",  "description": "USB / charger input +"  },
+    { "number": 2, "name": "IN-",  "x": 0, "y": 2.2, "side": "left",  "description": "USB / charger input -"  },
+    { "number": 3, "name": "BAT+", "x": 5, "y": 0.8, "side": "right", "description": "Battery positive"       },
+    { "number": 4, "name": "BAT-", "x": 5, "y": 2.2, "side": "right", "description": "Battery negative"       }
+  ],
+  "w": 5, "h": 3,
+  "color": "#006600",
+  "borderRadius": 2,
+  "description": "TP4056 Single-Cell Li-Ion Charger Module"
+}

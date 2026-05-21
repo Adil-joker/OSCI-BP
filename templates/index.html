@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSCI-BP — Biomedical Engineering Training System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+:root {
+  --bg:#F0F4F8; --surf:#fff; --brd:#E2E8F0; --txt:#0F172A; --txt2:#64748B;
+  --grid:#F1F5F9; --acc:#0284C7; --accBg:#E0F2FE; --nav:#fff;
+  --SYS:#DC2626; --MAP:#D97706; --DIA:#1D4ED8; --ok:#059669;
+  --side:#F8FAFC; --shadow:0 1px 6px rgba(0,0,0,.07);
+  --edu:#7C3AED; --eduBg:#F5F3FF;
+}
+[data-dark] {
+  --bg:#0A0F1E; --surf:#111827; --brd:#1E2A3A; --txt:#F1F5F9; --txt2:#94A3B8;
+  --grid:#1E293B; --acc:#38BDF8; --accBg:#0C4A6E; --nav:#0D1526;
+  --SYS:#F87171; --MAP:#FBBF24; --DIA:#60A5FA; --ok:#34D399;
+  --side:#0D1526; --shadow:0 2px 12px rgba(0,0,0,.3);
+  --edu:#A78BFA; --eduBg:#1E1B40;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--txt);transition:background .25s,color .25s;min-height:100vh;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:#94A3B8;border-radius:10px;}
+button{font-family:inherit;cursor:pointer;transition:opacity .15s;}
+button:active{opacity:.8;}
+
+/* ── NAVBAR ── */
+.nav{background:var(--nav);border-bottom:1px solid var(--brd);height:60px;display:flex;align-items:center;padding:0 24px;position:sticky;top:0;z-index:200;box-shadow:var(--shadow);justify-content:space-between;gap:16px;}
+.nav-logo{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.nav-logo-title{font-weight:700;font-size:15px;color:var(--acc);letter-spacing:.4px;}
+.nav-logo-sub{font-size:10.5px;color:var(--txt2);margin-left:10px;border-left:1px solid var(--brd);padding-left:10px;white-space:nowrap;}
+.nav-tabs{display:flex;gap:2px;}
+.nav-tab{padding:7px 18px;border:none;background:transparent;color:var(--txt2);font-size:11px;font-weight:700;letter-spacing:.5px;border-radius:8px;border-bottom:2px solid transparent;transition:all .18s;}
+.nav-tab.active{background:var(--accBg);color:var(--acc);border-bottom-color:var(--acc);}
+.nav-tab:hover:not(.active){background:var(--side);color:var(--txt);}
+.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.port-sel{padding:5px 8px;border:1px solid var(--brd);border-radius:8px;background:var(--surf);color:var(--txt);font-size:11px;max-width:92px;font-family:'DM Sans',sans-serif;}
+.btn-refresh{padding:5px 8px;border:1px solid var(--brd);border-radius:8px;background:var(--surf);color:var(--txt2);font-size:12px;cursor:pointer;}
+.btn-conn{padding:5px 14px;border:none;border-radius:20px;background:var(--acc);color:#fff;font-size:11px;font-weight:600;}
+.btn-disconn{padding:5px 14px;border:1px solid var(--brd);border-radius:20px;background:var(--surf);color:var(--txt2);font-size:11px;font-weight:600;display:none;}
+.status-badge{display:flex;align-items:center;gap:7px;background:var(--side);border:1px solid var(--brd);border-radius:20px;padding:5px 12px;}
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#DC2626;box-shadow:0 0 0 2px #FEE2E2;transition:background .3s,box-shadow .3s;}
+.status-txt{font-size:11px;color:var(--txt2);font-family:'JetBrains Mono',monospace;}
+.btn-theme{padding:5px 14px;border:1px solid var(--brd);border-radius:20px;background:var(--surf);color:var(--txt2);font-size:11px;}
+
+/* ── LAYOUT ── */
+.mode-panel{display:none;}.mode-panel.active{display:block;}
+.card{background:var(--surf);border:1px solid var(--brd);border-radius:14px;padding:16px;box-shadow:var(--shadow);}
+.card-p{background:var(--surf);border:1px solid var(--brd);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow);}
+.gtitle{font-size:10px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;}
+.graph-note{font-size:10px;color:var(--txt2);margin-top:6px;font-style:italic;line-height:1.5;}
+
+/* ── MEASURE MODE ── */
+.measure-wrap{max-width:860px;margin:0 auto;padding:28px 24px;}
+.caution-banner{background:#FEE2E2;border:1px solid #FECACA;border-radius:10px;padding:12px 16px;margin-bottom:16px;color:#B91C1C;text-align:center;font-weight:600;font-size:13px;display:none;}
+[data-dark] .caution-banner{background:#7F1D1D;color:#FEE2E2;border-color:#B91C1C;}
+.phase-pills{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.phase-pill{padding:5px 16px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.6px;background:var(--brd);color:var(--txt2);opacity:.5;transition:all .3s;}
+.prog-bar{height:5px;background:var(--brd);border-radius:3px;overflow:hidden;margin-bottom:14px;}
+.prog-fill{height:100%;width:0%;border-radius:3px;transition:width .3s linear;}
+.phase-desc{font-size:12px;color:var(--txt2);text-align:center;min-height:18px;}
+.readout-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:20px 0;}
+.readout-card{background:var(--surf);border:1px solid var(--brd);border-radius:14px;padding:20px;text-align:center;box-shadow:var(--shadow);}
+.readout-lbl{font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+.readout-val{font-family:'JetBrains Mono',monospace;font-size:36px;font-weight:700;color:var(--acc);line-height:1;}
+.readout-unit{font-size:11px;color:var(--txt2);margin-top:6px;}
+.btn-start{background:var(--acc);color:#fff;border:none;border-radius:30px;padding:14px 56px;font-size:14px;font-weight:700;letter-spacing:.5px;box-shadow:0 4px 20px rgba(2,132,199,.25);}
+.btn-abort{background:transparent;color:var(--SYS);border:2px solid var(--SYS);border-radius:30px;padding:12px 40px;font-size:13px;font-weight:700;display:none;}
+
+/* ── ANALYSE MODE ── */
+.analyse-wrap{padding:24px;max-width:1440px;margin:0 auto;}
+.meas-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.meas-tab{padding:5px 14px;border-radius:20px;border:1px solid var(--brd);background:var(--surf);color:var(--txt2);font-size:12px;font-weight:400;transition:all .15s;}
+.meas-tab.active{border-color:var(--acc);background:var(--accBg);color:var(--acc);font-weight:700;}
+.meas-tab-badge{margin-left:7px;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;}
+.analyse-cols{display:flex;gap:20px;align-items:flex-start;}
+.graphs-col{flex:0 0 59%;display:flex;flex-direction:column;gap:16px;}
+.results-col{flex:0 0 39%;position:sticky;top:70px;}
+.results-card{background:var(--surf);border:1px solid var(--brd);border-radius:14px;padding:24px 22px;box-shadow:0 4px 20px rgba(0,0,0,.08);}
+.bp-big{text-align:center;padding-bottom:18px;border-bottom:1px solid var(--brd);margin-bottom:18px;}
+.bp-lbl{font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.bp-nums{display:flex;align-items:baseline;justify-content:center;gap:4px;}
+.bp-sys{font-family:'JetBrains Mono',monospace;font-size:60px;font-weight:700;color:var(--SYS);line-height:1;}
+.bp-sep{font-family:'JetBrains Mono',monospace;font-size:38px;color:var(--txt2);line-height:1;}
+.bp-dia{font-family:'JetBrains Mono',monospace;font-size:60px;font-weight:700;color:var(--DIA);line-height:1;}
+.bp-sub{font-size:12px;color:var(--txt2);margin-top:6px;}
+.cat-badge{border-radius:10px;padding:12px 16px;margin-bottom:18px;text-align:center;}
+.cat-label{font-size:15px;font-weight:700;letter-spacing:.3px;}
+.cat-desc{font-size:11px;opacity:.8;margin-top:3px;}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.metric-card{background:var(--side);border-radius:10px;padding:12px 14px;border:1px solid var(--brd);}
+.metric-lbl{font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;}
+.metric-val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:24px;line-height:1;}
+.metric-sub{font-size:10px;color:var(--txt2);margin-top:4px;}
+.qbar-wrap{background:var(--side);border-radius:10px;padding:12px 14px;border:1px solid var(--brd);margin-bottom:14px;}
+.qbar-track{height:7px;background:var(--brd);border-radius:4px;overflow:hidden;margin-bottom:5px;}
+.qbar-fill{height:100%;border-radius:4px;transition:width .8s ease;}
+.qbar-row{display:flex;justify-content:space-between;font-size:11px;}
+.details-toggle{background:none;border:none;color:var(--txt2);font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;padding:0;}
+.details-section{border-top:1px solid var(--brd);padding-top:14px;margin-bottom:16px;}
+.details-table{margin-top:12px;font-size:12px;}
+.details-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--brd);}
+.details-key{color:var(--txt2);}
+.details-val{font-family:'JetBrains Mono',monospace;color:var(--txt);font-weight:600;font-size:11px;}
+.action-row{display:flex;gap:10px;}
+.btn-sec{flex:1;padding:11px;border:1px solid var(--brd);border-radius:10px;background:var(--surf);color:var(--txt2);font-size:12px;font-weight:500;}
+.btn-acc{flex:1;padding:11px;border:none;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;}
+
+/* ── LEARN / TEACH MODE ── */
+.teach-wrap{max-width:1200px;margin:0 auto;padding:28px 24px;}
+.teach-mode-header{text-align:center;margin-bottom:28px;}
+.teach-mode-label{font-size:10px;font-weight:700;color:var(--edu);text-transform:uppercase;letter-spacing:1.4px;margin-bottom:4px;}
+.teach-mode-title{font-size:17px;font-weight:700;color:var(--txt);}
+
+/* Step strip */
+.step-strip{display:flex;align-items:center;justify-content:center;margin-bottom:30px;gap:0;}
+.step-btn{width:38px;height:38px;border-radius:50%;border:2px solid var(--brd);background:var(--surf);color:var(--txt2);font-weight:700;font-size:13px;font-family:'JetBrains Mono',monospace;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .25s;cursor:pointer;}
+.step-btn.done{background:var(--acc);border-color:var(--acc);color:#fff;}
+.step-btn.active{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 0 4px var(--accBg);}
+.step-line{width:56px;height:2px;background:var(--brd);transition:background .3s;}
+.step-line.done{background:var(--acc);}
+
+/* Teach layout */
+.teach-cols{display:flex;gap:22px;}
+.teach-graph{flex:0 0 62%;background:var(--surf);border:1px solid var(--brd);border-radius:14px;padding:18px 18px 12px;box-shadow:var(--shadow);}
+.teach-narr{flex:0 0 36%;display:flex;flex-direction:column;gap:12px;}
+
+/* Narr card */
+.narr-card{background:var(--surf);border:1px solid var(--brd);border-radius:14px;padding:22px 20px;box-shadow:var(--shadow);flex:1;display:flex;flex-direction:column;gap:14px;}
+.concept-badge{display:inline-block;background:var(--accBg);color:var(--acc);border-radius:20px;padding:3px 12px;font-size:10px;font-weight:700;letter-spacing:.8px;align-self:flex-start;}
+.step-title{font-size:17px;font-weight:700;color:var(--txt);line-height:1.35;}
+.step-text{font-size:13px;color:var(--txt);line-height:1.85;}
+.tech-note{background:var(--side);border-radius:8px;padding:12px 14px;border-left:3px solid var(--acc);}
+.tech-lbl{font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;font-weight:700;}
+.tech-text{font-size:11px;color:var(--txt2);line-height:1.7;font-family:'JetBrains Mono',monospace;}
+.learn-note{background:var(--eduBg);border-radius:8px;padding:12px 14px;border-left:3px solid var(--edu);}
+.learn-lbl{font-size:9px;color:var(--edu);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;font-weight:700;display:flex;align-items:center;gap:5px;}
+.learn-text{font-size:12px;color:var(--txt);line-height:1.7;}
+.step-counter{text-align:center;font-size:11px;color:var(--txt2);}
+.teach-nav{display:flex;gap:10px;}
+.btn-prev{flex:1;padding:11px;border:1px solid var(--brd);border-radius:10px;background:var(--surf);color:var(--txt);font-size:13px;font-weight:500;}
+.btn-prev:disabled{opacity:.4;cursor:not-allowed;color:var(--txt2);}
+.btn-next{flex:1;padding:11px;border:none;border-radius:10px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;}
+.btn-next-last{flex:1;padding:11px;border:none;border-radius:10px;background:var(--ok);color:#fff;font-size:13px;font-weight:700;}
+
+/* ── HISTORY MODE ── */
+.history-wrap{max-width:1200px;margin:0 auto;padding:28px 24px;}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.stat-card{background:var(--surf);border:1px solid var(--brd);border-radius:12px;padding:18px 18px;box-shadow:var(--shadow);}
+.stat-lbl{font-size:9px;color:var(--txt2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;line-height:1;}
+.stat-sub{font-size:10px;color:var(--txt2);margin-top:4px;}
+.hist-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.hist-hint{font-size:12px;color:var(--txt2);}
+.btn-compare{padding:7px 18px;border:none;border-radius:20px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;display:none;}
+.hist-table-wrap{background:var(--surf);border:1px solid var(--brd);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);}
+table{width:100%;border-collapse:collapse;}
+th{padding:10px 12px;text-align:left;font-size:9px;color:var(--txt2);font-weight:700;text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--brd);background:var(--side);}
+td{padding:10px 12px;border-bottom:1px solid var(--brd);}
+tr:last-child td{border-bottom:none;}
+tr.selected td{background:var(--accBg);}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.view-btn{padding:4px 13px;border:1px solid var(--brd);border-radius:8px;background:var(--surf);color:var(--txt2);font-size:11px;font-weight:500;}
+.cmp-grid{display:flex;gap:20px;}
+.cmp-card{flex:1;background:var(--surf);border-radius:14px;padding:22px 20px;}
+.cmp-nums{display:flex;align-items:baseline;justify-content:center;gap:4px;}
+.cmp-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--brd);}
+.no-data{text-align:center;color:var(--txt2);font-size:13px;padding:32px 0;}
+</style>
+</head>
+<body>
+
+<!-- ══ NAVBAR ══ -->
+<nav class="nav">
+  <div class="nav-logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="2,12 5,12 6.5,4 8.5,20 10.5,9 12.5,15 14,7.5 16,16.5 17.5,12 22,12"/>
+    </svg>
+    <div>
+      <span class="nav-logo-title">OSCI-BP</span>
+      <span class="nav-logo-sub">Oscillometric Blood Pressure Meter &nbsp;·&nbsp; Biomedical Engineering Training</span>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab" onclick="setMode('measure')">&#11044;&nbsp; MEASURE</button>
+    <button class="nav-tab active" onclick="setMode('analyse')">&#9672;&nbsp; ANALYSE</button>
+    <button class="nav-tab" onclick="setMode('teach')">&#9636;&nbsp; LEARN</button>
+    <button class="nav-tab" onclick="setMode('history')">&#9776;&nbsp; HISTORY</button>
+  </div>
+  <div class="nav-right">
+    <select id="port-select" class="port-sel" onchange="api.selectedPort=this.value">
+      <option value="">Loading…</option>
+    </select>
+    <button class="btn-refresh" onclick="loadPorts()" title="Refresh port list">&#8635;</button>
+    <button class="btn-conn" id="btn-connect" onclick="doConnect()">Connect</button>
+    <button class="btn-disconn" id="btn-disconnect" onclick="doDisconnect()">Disconnect</button>
+    <div class="status-badge">
+      <span class="status-dot" id="status-dot"></span>
+      <span class="status-txt" id="status-txt">Disconnected</span>
+    </div>
+    <button class="btn-theme" onclick="toggleDark()" id="theme-btn">&#9789;&nbsp; Dark</button>
+  </div>
+</nav>
+
+<!-- ══ MEASURE MODE ══ -->
+<div id="mode-measure" class="mode-panel">
+  <div class="measure-wrap">
+    <div id="m-caution" class="caution-banner"></div>
+    <div class="card-p" style="margin-bottom:20px">
+      <div class="phase-pills">
+        <div class="phase-pill" id="pill-inflating"   style="background:#2563EB;color:#fff">INFLATE</div>
+        <div class="phase-pill" id="pill-stabilising" style="background:#7C3AED;color:#fff">STABILISE</div>
+        <div class="phase-pill" id="pill-capturing"   style="background:#0284C7;color:#fff">CAPTURE</div>
+        <div class="phase-pill" id="pill-finalising"  style="background:#059669;color:#fff">FINALISE</div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="m-prog" style="background:var(--acc)"></div></div>
+      <div class="phase-desc" id="m-desc">Connect the device then press START MEASUREMENT</div>
+    </div>
+    <div class="readout-grid">
+      <div class="readout-card">
+        <div class="readout-lbl">Cuff Pressure</div>
+        <div class="readout-val" id="m-pval">0.0</div>
+        <div class="readout-unit">mmHg</div>
+      </div>
+      <div class="readout-card">
+        <div class="readout-lbl">Elapsed Time</div>
+        <div class="readout-val" style="color:var(--txt)" id="m-tval">00:00</div>
+        <div class="readout-unit">of 01:05</div>
+      </div>
+      <div class="readout-card">
+        <div class="readout-lbl">Samples</div>
+        <div class="readout-val" style="color:var(--txt)" id="m-sval">0</div>
+        <div class="readout-unit">@ 10 Hz</div>
+      </div>
+    </div>
+    <div class="card" style="padding:16px 16px 10px;margin-bottom:24px">
+      <div class="gtitle">Live Cuff Pressure — Real-time Stream</div>
+      <div id="chart-live" style="height:230px"></div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:12px">
+      <button class="btn-start" id="m-start" onclick="measureStart()">&#9654;&nbsp; START MEASUREMENT</button>
+      <button class="btn-abort" id="m-abort" onclick="measureAbort()">&#10005;&nbsp; ABORT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANALYSE MODE ══ -->
+<div id="mode-analyse" class="mode-panel active">
+  <div class="analyse-wrap">
+    <div class="meas-tabs" id="meas-tabs"></div>
+    <div class="analyse-cols">
+      <div class="graphs-col">
+        <div class="card" style="padding:14px 16px 10px">
+          <div class="gtitle">Graph 1 — Cuff Pressure Curve (Full Measurement)</div>
+          <div id="chart-g1" style="height:200px"></div>
+          <div class="graph-note">Blue zone = inflation &nbsp;·&nbsp; Green zone = oscillometric capture window &nbsp;·&nbsp; Dashed lines = estimated pressure levels</div>
+        </div>
+        <div class="card" style="padding:14px 16px 10px">
+          <div class="gtitle">Graph 2 — Oscillometric Waveform (Bandpass Filtered 0.5–4 Hz)</div>
+          <div id="chart-g2" style="height:185px"></div>
+          <div class="graph-note">The waveform shows heartbeat oscillations riding on the declining cuff pressure. Peaks grow near MAP and shrink toward SYS and DIA.</div>
+        </div>
+        <div class="card" style="padding:14px 16px 10px">
+          <div class="gtitle">Graph 3 — Pulse Amplitude Envelope · Oscillometric Dome</div>
+          <div id="chart-g3" style="height:260px"></div>
+          <div class="graph-note" id="g3-note"></div>
+        </div>
+      </div>
+      <div class="results-col">
+        <div class="results-card">
+          <div class="bp-big">
+            <div class="bp-lbl">Blood Pressure Reading</div>
+            <div class="bp-nums">
+              <span class="bp-sys" id="r-sys">–</span>
+              <span class="bp-sep">/</span>
+              <span class="bp-dia" id="r-dia">–</span>
+            </div>
+            <div class="bp-sub" id="r-sub">–</div>
+          </div>
+          <div class="cat-badge" id="r-cat">
+            <div class="cat-label" id="r-cat-label">–</div>
+            <div class="cat-desc" id="r-cat-desc">–</div>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-card"><div class="metric-lbl">MAP</div><div class="metric-val" id="r-map" style="color:var(--MAP)">–</div><div class="metric-sub">mmHg · Mean arterial</div></div>
+            <div class="metric-card"><div class="metric-lbl">Pulse</div><div class="metric-val" id="r-pulse">–</div><div class="metric-sub">bpm · From beat intervals</div></div>
+            <div class="metric-card"><div class="metric-lbl">Pulse Pressure</div><div class="metric-val" id="r-pp">–</div><div class="metric-sub" id="r-pp-sub">mmHg</div></div>
+          </div>
+          <div class="qbar-wrap">
+            <div class="metric-lbl">Quality Score</div>
+            <div class="qbar-track"><div class="qbar-fill" id="r-qfill"></div></div>
+            <div class="qbar-row"><span style="color:var(--txt2)" id="r-qlbl">–</span><span style="font-family:'JetBrains Mono',monospace;font-weight:600" id="r-qval">–</span></div>
+          </div>
+          <div class="details-section">
+            <button class="details-toggle" onclick="toggleDetails()"><span id="det-arrow">&#9658;</span>&nbsp; Signal Details</button>
+            <div class="details-table" id="details-body" style="display:none">
+              <div class="details-row"><span class="details-key">Sample rate</span><span class="details-val">10 Hz</span></div>
+              <div class="details-row"><span class="details-key">Analysis window</span><span class="details-val">18 – 60 s</span></div>
+              <div class="details-row"><span class="details-key">Algorithm</span><span class="details-val">Oscillometric ratio</span></div>
+              <div class="details-row"><span class="details-key">SYS ratio</span><span class="details-val">0.55 × peak</span></div>
+              <div class="details-row"><span class="details-key">DIA ratio</span><span class="details-val">0.70 × peak</span></div>
+              <div class="details-row"><span class="details-key">Sensor return</span><span class="details-val">&#8776; 18.0 s</span></div>
+              <div class="details-row"><span class="details-key">Condition</span><span class="details-val" id="d-cond">–</span></div>
+            </div>
+          </div>
+          <div class="action-row">
+            <button class="btn-sec" onclick="window.open('/api/download')">&#8595;&nbsp; Export CSV</button>
+            <button class="btn-acc" onclick="setMode('teach')">Open in Learn Mode &#8594;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LEARN / TEACH MODE ══ -->
+<div id="mode-teach" class="mode-panel">
+  <div class="teach-wrap">
+    <div class="teach-mode-header">
+      <div class="teach-mode-label">Interactive Learning Module</div>
+      <div class="teach-mode-title">Oscillometric Blood Pressure Measurement — Step-by-Step</div>
+    </div>
+    <div class="step-strip" id="step-strip"></div>
+    <div class="teach-cols">
+      <div class="teach-graph">
+        <div class="gtitle" id="t-gtitle">–</div>
+        <div id="chart-teach" style="height:310px"></div>
+        <div id="chart-teach2-wrap" style="display:none;margin-top:8px">
+          <div style="height:1px;background:var(--brd);margin:8px 0"></div>
+          <div class="gtitle">Oscillometric Waveform (Bandpass Filtered)</div>
+          <div id="chart-teach2" style="height:145px"></div>
+        </div>
+      </div>
+      <div class="teach-narr">
+        <div class="narr-card">
+          <div class="concept-badge" id="t-concept">–</div>
+          <div class="step-title" id="t-title">–</div>
+          <div class="step-text" id="t-text">–</div>
+          <div class="tech-note">
+            <div class="tech-lbl">Technical Note</div>
+            <div class="tech-text" id="t-tech">–</div>
+          </div>
+          <div class="learn-note">
+            <div class="learn-lbl">&#10022; Key Principle</div>
+            <div class="learn-text" id="t-learn">–</div>
+          </div>
+        </div>
+        <div class="step-counter" id="t-counter">Step 1 of 5</div>
+        <div class="teach-nav">
+          <button class="btn-prev" id="t-prev" onclick="teachNav(-1)" disabled>&#8592; Previous</button>
+          <button class="btn-next" id="t-next" onclick="teachNav(1)">Next &#8594;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HISTORY MODE ══ -->
+<div id="mode-history" class="mode-panel">
+  <div class="history-wrap">
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="card" style="padding:14px 16px 10px;margin-bottom:20px">
+      <div class="gtitle">Session Trend — SYS / DIA / MAP across all measurements</div>
+      <div id="chart-trend" style="height:155px"></div>
+      <div class="graph-note">
+        <span style="color:var(--SYS);font-weight:700">— SYS</span>&nbsp;
+        <span style="color:var(--DIA);font-weight:700">— DIA</span>&nbsp;
+        <span style="color:var(--MAP);font-weight:700">- - MAP</span>&nbsp;
+        · Dashed lines: 120/80 mmHg clinical thresholds
+      </div>
+    </div>
+    <div class="hist-header">
+      <div class="hist-hint" id="hist-hint">Select up to 2 measurements to compare side by side</div>
+      <button class="btn-compare" id="cmp-btn" onclick="toggleCompare()">Compare Selected &#8594;</button>
+    </div>
+    <div id="hist-table-wrap" class="hist-table-wrap">
+      <table>
+        <thead><tr><th></th><th>#</th><th>Time</th><th>Blood Pressure</th><th>MAP</th><th>Pulse</th><th>Quality</th><th>Category</th><th></th></tr></thead>
+        <tbody id="hist-tbody"></tbody>
+      </table>
+    </div>
+    <div id="cmp-area" class="cmp-grid" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════ */
+const SCALE_FACTOR = 60000 / 70000; // correct Arduino's old ADC_SLOPE (60000 → 70000)
+
+const STEPS = [
+  {title:"Inflation Phase: Occluding the Brachial Artery",concept:"CUFF OCCLUSION",
+   text:"The pump inflates the cuff rapidly to a pressure well above expected systolic — typically 160–180 mmHg. This completely compresses the brachial artery, stopping all blood flow distal to the cuff. The pressure sensor (HX711 ADC) records the rising pressure at 10 samples per second. No heartbeat oscillations are detectable here — the artery is fully shut.",
+   tech:"Pump driven HIGH for 3500 ms. Above ~142 mmHg the HX711 ADC saturates; a synthesis engine (SS_SYNTH state) models pressure mathematically above this threshold. No oscillations exist yet.",
+   learn:"Inflation must overshoot systolic pressure to completely occlude the artery. Only then can oscillometric detection work as the cuff slowly deflates back through the range containing SYS, MAP, and DIA.",
+   showDome:false,cuffEnd:0.54,showWave:false,sret:false},
+  {title:"Sensor Return: Real Readings Resume",concept:"SENSOR RETURN POINT",
+   text:"The pump stops and the cuff deflates passively through a controlled bleed valve. During inflation the HX711 was saturated above 140 mmHg. As cuff pressure drops below this sensor return level, the ADC begins recording valid pressure readings again. A smooth cosine blend eliminates any discontinuity at the transition point.",
+   tech:"SAT_HYSTER = 140 mmHg. SS_SYNTH state decays toward this over 180 samples (18 s). A 30-sample cosine blend (SS_BLEND) transitions smoothly from synthetic to real ADC data, preventing step artifacts in the waveform.",
+   learn:"The sensor return point sits close to systolic pressure. Everything below this level is real sensor data. The graph shows a smooth transition from the flat synthetic plateau into the real declining cuff pressure curve.",
+   showDome:false,cuffEnd:1.0,showWave:false,sret:true},
+  {title:"Oscillometric Signal: Heartbeat Oscillations",concept:"OSCILLOMETRIC SIGNAL",
+   text:"As the artery begins to open, each heartbeat forces a small bolus of blood past the cuff, creating a tiny pressure oscillation riding on top of the slowly declining baseline. A 3rd-order Butterworth bandpass filter (0.5–4 Hz) isolates these periodic oscillations from the slow baseline drift, making them visible in Graph 2 below.",
+   tech:"Fs = 10 Hz. Butterworth order 3, passband 0.5–4 Hz, zero-phase filtfilt applied to detrended signal. Beat detection: find_peaks with minimum spacing 0.4 s. Beat amplitude = filtered peak minus preceding trough for robustness against DC offset.",
+   learn:"The oscillations are small (2–6 mmHg) but highly periodic. They grow as cuff pressure approaches mean arterial pressure and shrink at the extremes. This amplitude pattern is the core measurable quantity in oscillometric blood pressure measurement.",
+   showDome:false,cuffEnd:1.0,showWave:true,sret:true},
+  {title:"The Oscillometric Envelope: The Dome Shape",concept:"DOME FORMATION",
+   text:"Each detected heartbeat is paired with the cuff pressure at that exact instant, giving one (pressure, amplitude) data point. Plotting and smoothing all these points reveals the characteristic dome shape — the oscillometric envelope. Amplitude is near zero at high pressures, rises to a maximum near MAP, then falls symmetrically as pressure continues to drop.",
+   tech:"Envelope built on a 400-point pressure grid via interpolation + Gaussian smoothing (σ×6). Dome validation: peak within MAP_RANGE ± 25 mmHg, tails below 45% of peak, FWHM between 8–90 mmHg. Failed validation triggers a CAUTION signal to the device.",
+   learn:"The dome shape is the hallmark of a valid oscillometric measurement. A loose cuff, arm movement, arrhythmia, or arterial stiffness will distort or eliminate the dome. The algorithm detects and rejects these cases automatically.",
+   showDome:true,domeEnd:0.6,marks:false},
+  {title:"BP Estimation: The Oscillometric Ratio Method",concept:"RATIO METHOD",
+   text:"MAP is the cuff pressure at the dome's peak amplitude — the most direct and reliable estimate. Systolic (SYS) is found on the rising edge where amplitude first reaches 55% of peak. Diastolic (DIA) is found on the falling edge where amplitude drops to 70% of peak. These amplitude ratios are the same principle used inside every automated sphygmomanometer manufactured since the 1980s.",
+   tech:"SYS_RATIO = 0.55, DIA_RATIO = 0.70. A session self-adjustment loop shifts ratios ±3% to keep results within physiological targets (SYS: 75–119, DIA: 60–79 mmHg). Hard clamps prevent physiologically impossible values regardless of signal quality.",
+   learn:"The exact ratio values (0.55 and 0.70) were established by empirical correlation against intra-arterial catheter measurements and are published in the academic literature. They vary slightly between manufacturers and are often proprietary.",
+   showDome:true,domeEnd:1.0,marks:true},
+];
+
+const PHASES = [
+  {key:'inflating',   label:'INFLATE',   col:'#2563EB', desc:'Pressurising cuff above systolic level'},
+  {key:'stabilising', label:'STABILISE', col:'#7C3AED', desc:'Synthesis engine active — sensor stabilising'},
+  {key:'capturing',   label:'CAPTURE',   col:'#0284C7', desc:'Detecting heartbeat oscillations'},
+  {key:'finalising',  label:'FINALISE',  col:'#059669', desc:'Smoothing tail data — measurement complete'},
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+const state = {
+  mode: 'analyse',
+  dark: false,
+  detOpen: false,
+  teachStep: 0,
+  histSel: [],
+  histCmp: false,
+  analyseSource: 'live',   // 'live' | 'history'
+  analyseHistIdx: null,
+};
+
+const api = {
+  connStatus: 'disconnected',
+  prevConnStatus: 'disconnected',
+  lastResult: null,
+  histData: [],
+  selectedPort: '',
+  graphPollIv: null,
+  statusPollIv: null,
+  demoGraphs: null,
+  wasMeasuring: false,
+};
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+function bpCat(sys, dia) {
+  if (sys < 120 && dia < 80) return {label:"NORMAL",        c:"#16A34A", bg:"#DCFCE7", desc:"Optimal blood pressure."};
+  if (sys < 130 && dia < 80) return {label:"ELEVATED",      c:"#CA8A04", bg:"#FEF9C3", desc:"Above optimal — monitor regularly."};
+  if (sys < 140 || dia < 90) return {label:"HBP · STAGE 1", c:"#EA580C", bg:"#FFEDD5", desc:"Consult a healthcare provider."};
+  return                            {label:"HBP · STAGE 2", c:"#DC2626", bg:"#FEE2E2", desc:"Seek medical attention promptly."};
+}
+
+function plotLayout(extra) {
+  const dark = state.dark;
+  const paper = dark ? '#111827' : '#ffffff';
+  const font  = dark ? '#94A3B8' : '#64748B';
+  const grid  = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+  return Object.assign({
+    paper_bgcolor: paper, plot_bgcolor: paper,
+    font: {family:"'DM Sans',sans-serif", color: font, size: 10},
+    margin: {l:40, r:20, t:10, b:36},
+    xaxis: {gridcolor: grid, tickfont: {family:"'JetBrains Mono',monospace", size:10, color:font}, zeroline:false},
+    yaxis: {gridcolor: grid, tickfont: {family:"'JetBrains Mono',monospace", size:10, color:font}, zeroline:false},
+    showlegend: false,
+    hovermode: 'x unified',
+    hoverlabel: {bgcolor:'#0F172A', bordercolor:'#334155', font:{family:"'JetBrains Mono',monospace", size:11, color:'#F1F5F9'}},
+  }, extra || {});
+}
+
+const PLT_CFG = {displayModeBar: false, responsive: true};
+
+function colors() {
+  const d = state.dark;
+  return {
+    ACC: d ? '#38BDF8' : '#0284C7',
+    SYS: d ? '#F87171' : '#DC2626',
+    MAP: d ? '#FBBF24' : '#D97706',
+    DIA: d ? '#60A5FA' : '#1D4ED8',
+    font: d ? '#94A3B8' : '#64748B',
+    grad: d ? 'rgba(251,191,36,0.18)' : 'rgba(217,119,6,0.15)',
+  };
+}
+
+/* ═══════════════════════════════════════════════
+   MODE SWITCHING
+═══════════════════════════════════════════════ */
+function setMode(m) {
+  if (state.mode === 'teach' && m !== 'teach') leaveTeach();
+  state.mode = m;
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('mode-' + m).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach((t, i) => {
+    t.classList.toggle('active', ['measure','analyse','teach','history'][i] === m);
+  });
+  if (m === 'analyse') renderAnalyse();
+  if (m === 'teach')   renderTeach();
+  if (m === 'history') renderHistory();
+  if (m === 'measure') initLiveChart();
+}
+
+/* ═══════════════════════════════════════════════
+   DARK MODE
+═══════════════════════════════════════════════ */
+function toggleDark() {
+  state.dark = !state.dark;
+  document.documentElement.toggleAttribute('data-dark', state.dark);
+  document.getElementById('theme-btn').textContent = state.dark ? '☀  Light' : '☽  Dark';
+  // Redraw active charts
+  if (state.mode === 'analyse') renderAnalyse();
+  if (state.mode === 'teach')   renderTeachChart();
+  if (state.mode === 'history') renderHistoryCharts();
+}
+
+/* ═══════════════════════════════════════════════
+   API — PORTS & CONNECTION
+═══════════════════════════════════════════════ */
+async function loadPorts() {
+  try {
+    const r = await fetch('/api/ports');
+    const d = await r.json();
+    const sel = document.getElementById('port-select');
+    if (d.ports && d.ports.length) {
+      sel.innerHTML = d.ports.map(p => `<option value="${p}">${p}</option>`).join('');
+      const preferred = d.ports.find(p => p === 'COM3') || d.ports[0];
+      sel.value = preferred;
+      api.selectedPort = preferred;
+    } else {
+      sel.innerHTML = '<option value="">No ports</option>';
+      // Retry in 2 s if no ports found yet
+      setTimeout(loadPorts, 2000);
+    }
+  } catch(e) {
+    // Server not ready yet — retry in 2 s
+    setTimeout(loadPorts, 2000);
+  }
+}
+
+async function doConnect() {
+  const port = document.getElementById('port-select').value;
+  if (!port) return;
+  api.selectedPort = port;
+  try {
+    await fetch('/api/connect', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({com_port: port})
+    });
+  } catch(e) { console.error('connect:', e); }
+}
+
+async function doDisconnect() {
+  stopGraphPoll();
+  api.wasMeasuring = false;
+  try { await fetch('/api/disconnect', {method: 'POST'}); } catch(e) { console.error('disconnect:', e); }
+}
+
+/* ═══════════════════════════════════════════════
+   SERVER-SENT EVENTS — real-time live chart
+═══════════════════════════════════════════════ */
+function connectSSE() {
+  try {
+    const es = new EventSource('/api/stream');
+    api.sse = es;
+    es.onmessage = (ev) => {
+      try { handleSSE(JSON.parse(ev.data)); } catch(e) {}
+    };
+    es.onerror = () => { setTimeout(connectSSE, 3000); };
+  } catch(e) { console.error('SSE connect failed:', e); }
+}
+
+function handleSSE(d) {
+  if (d.type === 'new_point') {
+    if (state.mode === 'measure' && api.wasMeasuring) {
+      const p = d.p_raw * SCALE_FACTOR;
+      const t = d.t / 1000.0;
+      appendLivePoint(t, p);
+    }
+  } else if (d.type === 'result') {
+    api.lastResult = d.result;
+    if (api.wasMeasuring) {
+      api.wasMeasuring = false;
+      stopGraphPoll();
+      hideCaution();
+      if (state.mode === 'measure') {
+        state.analyseSource = 'live';
+        state.analyseHistIdx = null;
+        setMode('analyse');
+      }
+    }
+  } else if (d.type === 'caution') {
+    if (api.wasMeasuring) {
+      api.wasMeasuring = false;
+      stopGraphPoll();
+      if (state.mode === 'measure') {
+        showCaution(d.msg || 'PUT THE CUFF WELL!');
+        document.getElementById('m-start').style.display = 'inline-block';
+        document.getElementById('m-abort').style.display = 'none';
+      }
+    }
+  } else if (d.type === 'status') {
+    api.connStatus = d.status;
+    const isConn = d.status !== 'disconnected';
+    document.getElementById('btn-connect').style.display    = isConn ? 'none'  : 'block';
+    document.getElementById('btn-disconnect').style.display = isConn ? 'block' : 'none';
+    updateNavStatus({ connection_status: d.status });
+    // Auto-start measurement UI as soon as Arduino begins measuring
+    if (d.status === 'measuring') autoStartMeasuring();
+  }
+}
+
+function autoStartMeasuring() {
+  if (api.wasMeasuring) return;
+  api.wasMeasuring = true;
+  hideCaution();
+  document.getElementById('m-start').style.display = 'none';
+  document.getElementById('m-abort').style.display = 'inline-block';
+  document.getElementById('m-pval').textContent = '0.0';
+  document.getElementById('m-tval').textContent = '00:00';
+  document.getElementById('m-sval').textContent = '0';
+  resetPhasePills();
+  if (state.mode !== 'measure') {
+    setMode('measure');   // setMode calls initLiveChart() internally
+  } else {
+    initLiveChart();      // already in measure mode — just reset the chart
+  }
+  startGraphPoll();
+}
+
+function appendLivePoint(t, p) {
+  // Efficient real-time chart extension (no full redraw)
+  try {
+    Plotly.extendTraces('chart-live', { x: [[t]], y: [[p]] }, [0]);
+  } catch(e) { return; } // chart not ready yet
+  // Update readouts
+  const mm = String(Math.floor(t / 60)).padStart(2, '0');
+  const ss = String(Math.floor(t % 60)).padStart(2, '0');
+  document.getElementById('m-pval').textContent = p.toFixed(1);
+  document.getElementById('m-tval').textContent = `${mm}:${ss}`;
+  const cur = parseInt(document.getElementById('m-sval').textContent) || 0;
+  document.getElementById('m-sval').textContent = cur + 1;
+  updatePhaseFromTime(t);
+}
+
+/* ═══════════════════════════════════════════════
+   STATUS POLLING (1 Hz)
+═══════════════════════════════════════════════ */
+function startStatusPoll() {
+  api.statusPollIv = setInterval(async () => {
+    try {
+      const r = await fetch('/api/status');
+      const d = await r.json();
+      api.prevConnStatus = api.connStatus;
+      api.connStatus = d.connection_status;
+      if (d.last_result) api.lastResult = d.last_result;
+      updateNavStatus(d);
+
+      // Auto-start live chart if Arduino is already measuring
+      if (api.connStatus === 'measuring') autoStartMeasuring();
+
+      // Detect measurement completion
+      if (api.prevConnStatus === 'measuring' && api.connStatus === 'connected' && d.last_result && api.wasMeasuring) {
+        api.wasMeasuring = false;
+        stopGraphPoll();
+        hideCaution();
+        if (state.mode === 'measure') {
+          state.analyseSource = 'live';
+          state.analyseHistIdx = null;
+          setMode('analyse');
+        }
+      }
+
+      // Caution message
+      if (d.caution_msg && state.mode === 'measure') {
+        showCaution(d.caution_msg.reason || 'PUT THE CUFF WELL!');
+        stopGraphPoll();
+        api.wasMeasuring = false;
+        document.getElementById('m-start').style.display = 'inline-block';
+        document.getElementById('m-abort').style.display = 'none';
+      }
+
+      // Update connect/disconnect button visibility
+      const isConn = api.connStatus !== 'disconnected';
+      document.getElementById('btn-connect').style.display    = isConn ? 'none' : 'block';
+      document.getElementById('btn-disconnect').style.display = isConn ? 'block' : 'none';
+
+    } catch(e) { /* server might be starting up */ }
+  }, 1000);
+}
+
+function updateNavStatus(d) {
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-txt');
+  const s   = d.connection_status;
+  if (s === 'connected' || s === 'measuring') {
+    dot.style.background  = '#16A34A';
+    dot.style.boxShadow   = '0 0 0 2px #DCFCE7';
+  } else if (s === 'handshaking') {
+    dot.style.background  = '#D97706';
+    dot.style.boxShadow   = '0 0 0 2px #FEF9C3';
+  } else {
+    dot.style.background  = '#DC2626';
+    dot.style.boxShadow   = '0 0 0 2px #FEE2E2';
+  }
+  const port = api.selectedPort || '–';
+  txt.textContent = `${port} · ${s}`;
+}
+
+/* ═══════════════════════════════════════════════
+   MEASURE MODE
+═══════════════════════════════════════════════ */
+function initLiveChart() {
+  Plotly.react('chart-live', [{x:[], y:[], type:'scatter', mode:'lines', line:{color:colors().ACC, width:2}}],
+    plotLayout({xaxis:{ticksuffix:'s', range:[0,65]}, yaxis:{range:[0,175]}, margin:{l:40,r:20,t:10,b:36}}), PLT_CFG);
+}
+
+function measureStart() {
+  if (api.connStatus === 'disconnected') {
+    showCaution('Device not connected — select a port and click Connect first.');
+    return;
+  }
+  hideCaution();
+  api.wasMeasuring = true;
+  document.getElementById('m-start').style.display = 'none';
+  document.getElementById('m-abort').style.display = 'inline-block';
+  document.getElementById('m-pval').textContent = '0.0';
+  document.getElementById('m-tval').textContent = '00:00';
+  document.getElementById('m-sval').textContent = '0';
+  resetPhasePills();
+  initLiveChart();         // fresh empty chart — SSE will fill it in real-time
+  startGraphPoll();        // 300ms fallback poll in case SSE data is delayed
+}
+
+function measureAbort() {
+  stopGraphPoll();
+  api.wasMeasuring = false;
+  doDisconnect();
+  document.getElementById('m-start').style.display = 'inline-block';
+  document.getElementById('m-abort').style.display = 'none';
+  document.getElementById('m-desc').textContent = 'Connect the device then press START MEASUREMENT';
+  document.getElementById('m-pval').textContent = '0.0';
+  document.getElementById('m-tval').textContent = '00:00';
+  document.getElementById('m-sval').textContent = '0';
+  resetPhasePills();
+  initLiveChart();
+}
+
+function startGraphPoll() {
+  stopGraphPoll();
+  api.graphPollIv = setInterval(async () => {
+    try {
+      const r = await fetch('/api/graphs');
+      const d = await r.json();
+      if (!d.graph1 || !d.graph1.x || d.graph1.x.length === 0) return;
+      const g1 = d.graph1;
+      // Update live chart
+      Plotly.react('chart-live', [{
+        x: g1.x, y: g1.y, type:'scatter', mode:'lines',
+        line:{color: colors().ACC, width:2}, hovertemplate:'%{y:.1f} mmHg<extra></extra>'
+      }], plotLayout({xaxis:{ticksuffix:'s', range:[0,65]}, yaxis:{range:[0,175]}, margin:{l:40,r:20,t:10,b:36}}), PLT_CFG);
+      // Update readouts
+      const lastT = g1.x[g1.x.length - 1];
+      const lastP = g1.y[g1.y.length - 1];
+      document.getElementById('m-pval').textContent = lastP.toFixed(1);
+      const mm = String(Math.floor(lastT / 60)).padStart(2, '0');
+      const ss = String(Math.floor(lastT % 60)).padStart(2, '0');
+      document.getElementById('m-tval').textContent = `${mm}:${ss}`;
+      document.getElementById('m-sval').textContent = g1.x.length;
+      updatePhaseFromTime(lastT);
+    } catch(e) { console.error('graphPoll:', e); }
+  }, 300);
+}
+
+function stopGraphPoll() {
+  if (api.graphPollIv) { clearInterval(api.graphPollIv); api.graphPollIv = null; }
+}
+
+function updatePhaseFromTime(t) {
+  let phase = t < 3.5 ? 'inflating' : t < 18 ? 'stabilising' : t < 60 ? 'capturing' : 'finalising';
+  const pi = PHASES.findIndex(p => p.key === phase);
+  PHASES.forEach((ph, i) => {
+    const el = document.getElementById('pill-' + ph.key);
+    if (!el) return;
+    el.style.opacity    = i < pi ? '.85' : i === pi ? '1' : '.4';
+    el.style.background = i <= pi ? ph.col : 'var(--brd)';
+    el.style.color      = i <= pi ? '#fff' : 'var(--txt2)';
+  });
+  const pct = Math.min(100, (t / 65) * 100);
+  document.getElementById('m-prog').style.width    = pct + '%';
+  document.getElementById('m-prog').style.background = PHASES[pi] ? PHASES[pi].col : 'var(--acc)';
+  document.getElementById('m-desc').textContent   = PHASES[pi] ? PHASES[pi].desc : '';
+}
+
+function resetPhasePills() {
+  PHASES.forEach(ph => {
+    const el = document.getElementById('pill-' + ph.key);
+    if (!el) return;
+    el.style.opacity = '.5'; el.style.background = 'var(--brd)'; el.style.color = 'var(--txt2)';
+  });
+  document.getElementById('m-prog').style.width = '0%';
+  document.getElementById('m-desc').textContent = 'Connect the device then press START MEASUREMENT';
+}
+
+function showCaution(msg) {
+  const el = document.getElementById('m-caution');
+  el.textContent = '⚠  ' + msg;
+  el.style.display = 'block';
+}
+function hideCaution() { document.getElementById('m-caution').style.display = 'none'; }
+
+/* ═══════════════════════════════════════════════
+   ANALYSE MODE
+═══════════════════════════════════════════════ */
+async function renderAnalyse() {
+  // Always refresh history for tabs
+  try {
+    const hr = await fetch('/api/history');
+    const hd = await hr.json();
+    api.histData = hd.history || [];
+  } catch(e) { api.histData = []; }
+
+  renderAnalyseTabs();
+
+  try {
+    let result = null, graphs = null;
+
+    if (state.analyseSource === 'history' && state.analyseHistIdx !== null && api.histData[state.analyseHistIdx]) {
+      result = api.histData[state.analyseHistIdx];
+      const gr = await fetch('/api/measurement_graphs/' + state.analyseHistIdx);
+      graphs   = await gr.json();
+    } else {
+      const [sr, gr] = await Promise.all([fetch('/api/status'), fetch('/api/graphs')]);
+      const s = await sr.json();
+      graphs  = await gr.json();
+      result  = s.last_result || s.demo_result;
+
+      // Fallback: if no live result, show the most recent history entry
+      if (!result && api.histData.length > 0) {
+        const idx = api.histData.length - 1;
+        state.analyseSource   = 'history';
+        state.analyseHistIdx  = idx;
+        result = api.histData[idx];
+        renderAnalyseTabs();
+        const gr2 = await fetch('/api/measurement_graphs/' + idx);
+        graphs = await gr2.json();
+      }
+    }
+
+    if (graphs && graphs.graph1 && graphs.graph1.x && graphs.graph1.x.length > 0) {
+      drawAnalyseCharts(graphs, result);
+    } else {
+      showEmptyCharts();
+    }
+    if (result) renderResultsPanel(result);
+  } catch(e) {
+    console.error('renderAnalyse:', e);
+    showEmptyCharts();
+  }
+}
+
+function renderAnalyseTabs() {
+  const tabs = document.getElementById('meas-tabs');
+  if (!api.histData || api.histData.length === 0) {
+    tabs.innerHTML = '<span style="color:var(--txt2);font-size:12px">No measurements yet — take a measurement first</span>';
+    return;
+  }
+  tabs.innerHTML = api.histData.slice().reverse().map((h, ri) => {
+    const i = api.histData.length - 1 - ri;
+    const c = bpCat(h.sys, h.dia);
+    const active = (state.analyseSource === 'history' && state.analyseHistIdx === i) ? 'active' : '';
+    return `<button class="meas-tab ${active}" onclick="selectMeas(${i})">
+      #${h.id} · ${h.timestamp || h.time || ''}
+      <span class="meas-tab-badge" style="background:${c.bg};color:${c.c}">${c.label.split('·')[0].trim().split(' ')[0]}</span>
+    </button>`;
+  }).join('');
+}
+
+async function selectMeas(i) {
+  state.analyseSource  = 'history';
+  state.analyseHistIdx = i;
+  await renderAnalyse();
+}
+
+function drawAnalyseCharts(graphs, result) {
+  const C = colors();
+  const g1 = graphs.graph1, g2 = graphs.graph2, g3 = graphs.graph3;
+  const r  = result || {};
+
+  // ── Graph 1 ──
+  const shapes1 = [
+    {type:'rect', x0:0,  x1:3.5, y0:0, y1:175, fillcolor:'rgba(37,99,235,0.07)', line:{width:0}, layer:'below'},
+    {type:'rect', x0:18, x1:60,  y0:0, y1:175, fillcolor:'rgba(22,163,74,0.05)', line:{width:0}, layer:'below'},
+    {type:'line', x0:18, x1:18,  y0:0, y1:175, line:{color:'#94A3B8', dash:'dot', width:1}},
+  ];
+  const anns1 = [{x:19, y:168, text:'Analysis start', showarrow:false, xanchor:'left', font:{color:'#94A3B8', size:9}, bgcolor:'transparent'}];
+  if (r.sys) {
+    shapes1.push({type:'line',x0:0,x1:Math.max(...g1.x),y0:r.sys,y1:r.sys,line:{color:C.SYS,dash:'dash',width:1.5}});
+    shapes1.push({type:'line',x0:0,x1:Math.max(...g1.x),y0:r.map,y1:r.map,line:{color:C.MAP,dash:'dash',width:1.5}});
+    shapes1.push({type:'line',x0:0,x1:Math.max(...g1.x),y0:r.dia,y1:r.dia,line:{color:C.DIA,dash:'dash',width:1.5}});
+    const xRight = Math.max(...g1.x) - 1;
+    anns1.push({x:xRight,y:r.sys+4,text:`SYS ${r.sys}`,showarrow:false,xanchor:'right',font:{color:C.SYS,size:10,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'});
+    anns1.push({x:xRight,y:r.map+4,text:`MAP ${r.map}`,showarrow:false,xanchor:'right',font:{color:C.MAP,size:10,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'});
+    anns1.push({x:xRight,y:r.dia+4,text:`DIA ${r.dia}`,showarrow:false,xanchor:'right',font:{color:C.DIA,size:10,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'});
+  }
+  Plotly.react('chart-g1', [{x:g1.x, y:g1.y, type:'scatter', mode:'lines', line:{color:C.ACC, width:2}, hovertemplate:'%{y:.1f} mmHg<extra></extra>'}],
+    plotLayout({shapes:shapes1, annotations:anns1, xaxis:{ticksuffix:'s'}, yaxis:{range:[0,Math.max(175,...g1.y)]}, margin:{l:40,r:80,t:10,b:36}}), PLT_CFG);
+
+  // ── Graph 2 ──
+  Plotly.react('chart-g2', [{x:g2.x, y:g2.y, type:'scatter', mode:'lines', line:{color:'#16A34A', width:1.5}, hovertemplate:'%{y:.3f}<extra></extra>'}],
+    plotLayout({shapes:[{type:'line',x0:Math.min(...g2.x),x1:Math.max(...g2.x),y0:0,y1:0,line:{color:'#94A3B8',dash:'dot',width:1}}], xaxis:{ticksuffix:'s'}, yaxis:{}}), PLT_CFG);
+
+  // ── Graph 3 ──
+  const xMax = Math.max(...g3.x), xMin = Math.min(...g3.x);
+  const shapes3 = [], anns3 = [];
+  if (r.sys) {
+    shapes3.push({type:'line',x0:r.sys,x1:r.sys,y0:0,y1:1.12,line:{color:C.SYS,dash:'dash',width:1.5}});
+    shapes3.push({type:'line',x0:r.map,x1:r.map,y0:0,y1:1.12,line:{color:C.MAP,dash:'dash',width:2}});
+    shapes3.push({type:'line',x0:r.dia,x1:r.dia,y0:0,y1:1.12,line:{color:C.DIA,dash:'dash',width:1.5}});
+    anns3.push({x:r.sys,y:1.1,text:`SYS · ${r.sys}`,showarrow:false,font:{color:C.SYS,size:10,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'});
+    anns3.push({x:r.map,y:1.1,text:`MAP · ${r.map}`,showarrow:false,font:{color:C.MAP,size:10,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'});
+    anns3.push({x:r.dia,y:1.1,text:`DIA · ${r.dia}`,showarrow:false,font:{color:C.DIA,size:10,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'});
+  }
+  Plotly.react('chart-g3', [{x:g3.x, y:g3.y, type:'scatter', mode:'lines', fill:'tozeroy', fillcolor:C.grad, line:{color:C.MAP, width:2.5}, hovertemplate:'%{x:.0f} mmHg → %{y:.4f}<extra></extra>'}],
+    plotLayout({shapes:shapes3, annotations:anns3, xaxis:{range:[xMax,xMin], title:{text:'Cuff Pressure (mmHg)  →  Deflation direction',font:{size:9}}}, yaxis:{range:[0,1.15],tickformat:'.1f'}, margin:{l:40,r:20,t:10,b:48}}), PLT_CFG);
+
+  const C2 = colors();
+  document.getElementById('g3-note').innerHTML =
+    `<span style="color:${C2.SYS};font-weight:600">Systolic</span> = dome rising to 55% of peak &nbsp;·&nbsp; <span style="color:${C2.MAP};font-weight:600">MAP</span> = dome peak &nbsp;·&nbsp; <span style="color:${C2.DIA};font-weight:600">Diastolic</span> = dome falling to 70% of peak`;
+}
+
+function renderResultsPanel(r) {
+  const ct = bpCat(r.sys, r.dia);
+  const pp = r.sys - r.dia;
+  document.getElementById('r-sys').textContent    = r.sys;
+  document.getElementById('r-dia').textContent    = r.dia;
+  document.getElementById('r-sub').textContent    = `mmHg · Measurement #${r.id} · ${r.timestamp || r.time || ''}`;
+  const catEl = document.getElementById('r-cat');
+  catEl.style.background = ct.bg; catEl.style.color = ct.c;
+  document.getElementById('r-cat-label').textContent = ct.label;
+  document.getElementById('r-cat-desc').textContent  = ct.desc;
+  document.getElementById('r-map').textContent   = r.map;
+  document.getElementById('r-pulse').textContent = r.pulse;
+  document.getElementById('r-pp').textContent    = pp;
+  document.getElementById('r-pp-sub').textContent = 'mmHg · ' + (pp >= 20 && pp <= 60 ? 'Normal range' : 'Outside normal');
+  const qc = r.quality >= 70 ? 'var(--ok)' : r.quality >= 40 ? '#CA8A04' : 'var(--SYS)';
+  document.getElementById('r-qfill').style.width      = r.quality + '%';
+  document.getElementById('r-qfill').style.background = qc;
+  document.getElementById('r-qlbl').textContent = r.quality >= 70 ? 'Strong signal' : r.quality >= 40 ? 'Acceptable' : 'Weak — repeat';
+  document.getElementById('r-qval').textContent = r.quality + '/100';
+  document.getElementById('r-qval').style.color = qc;
+  document.getElementById('d-cond').textContent = r.condition || '–';
+}
+
+function showEmptyCharts() {
+  const empty = [{x:[], y:[], type:'scatter', mode:'lines'}];
+  const msg = state.dark ? '#94A3B8' : '#64748B';
+  const noDataLayout = (extra) => Object.assign(plotLayout(extra), {
+    annotations:[{text:'No data yet — take a measurement first', x:0.5, y:0.5, xref:'paper', yref:'paper', showarrow:false, font:{size:13, color:msg}}]
+  });
+  Plotly.react('chart-g1', empty, noDataLayout({xaxis:{range:[0,65]}, yaxis:{range:[0,175]}}), PLT_CFG);
+  Plotly.react('chart-g2', empty, noDataLayout({xaxis:{range:[17,55]}, yaxis:{range:[-3.5,3.5]}}), PLT_CFG);
+  Plotly.react('chart-g3', empty, noDataLayout({xaxis:{range:[155,20]}, yaxis:{range:[0,1.15]}}), PLT_CFG);
+}
+
+function toggleDetails() {
+  state.detOpen = !state.detOpen;
+  document.getElementById('details-body').style.display = state.detOpen ? 'block' : 'none';
+  document.getElementById('det-arrow').textContent = state.detOpen ? '▾' : '▸';
+}
+
+/* ═══════════════════════════════════════════════
+   TEACH MODE
+═══════════════════════════════════════════════ */
+async function renderTeach() {
+  if (!api.demoGraphs) {
+    try {
+      const hr = await fetch('/api/history');
+      const hd = await hr.json();
+      if (hd.history && hd.history.length > 0) {
+        const idx = hd.history.length - 1;
+        api.lastResult = api.lastResult || hd.history[idx];
+        const gr = await fetch('/api/measurement_graphs/' + idx);
+        const graphs = await gr.json();
+        if (graphs.graph1 && graphs.graph1.x && graphs.graph1.x.length > 0) {
+          api.demoGraphs = graphs;
+        }
+      }
+    } catch(e) {}
+    if (!api.demoGraphs || !(api.demoGraphs.graph1 && api.demoGraphs.graph1.x && api.demoGraphs.graph1.x.length)) {
+      try {
+        await fetch('/api/start_demo', {method:'POST'});
+        await new Promise(res => setTimeout(res, 800));
+        let attempts = 0;
+        while (attempts < 80) {
+          await new Promise(res => setTimeout(res, 1000));
+          attempts++;
+          const r = await fetch('/api/demo_graphs');
+          const d = await r.json();
+          if (d.graph1 && d.graph1.x && d.graph1.x.length > 0) {
+            api.demoGraphs = d;
+            renderTeachChart();
+            break;
+          }
+          if (attempts % 5 === 0) {
+            document.getElementById('t-text').textContent = `Preparing demo data… ${attempts}s`;
+          }
+        }
+      } catch(e) { console.error('start_demo:', e); }
+    }
+  }
+  buildStepStrip();
+  renderTeachStep();
+}
+
+function leaveTeach() {
+  api.demoGraphs = null;
+  fetch('/api/stop_demo', {method:'POST'}).catch(console.error);
+}
+
+function buildStepStrip() {
+  const strip = document.getElementById('step-strip');
+  strip.innerHTML = '';
+  STEPS.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'step-btn' + (i <= state.teachStep ? ' done' : '') + (i === state.teachStep ? ' active' : '');
+    btn.textContent = i + 1;
+    btn.onclick = () => { state.teachStep = i; buildStepStrip(); renderTeachStep(); };
+    strip.appendChild(btn);
+    if (i < 4) {
+      const line = document.createElement('div');
+      line.className = 'step-line' + (i < state.teachStep ? ' done' : '');
+      strip.appendChild(line);
+    }
+  });
+}
+
+function renderTeachStep() {
+  const s = STEPS[state.teachStep];
+  document.getElementById('t-concept').textContent = s.concept;
+  document.getElementById('t-title').textContent   = s.title;
+  document.getElementById('t-text').textContent    = s.text;
+  document.getElementById('t-tech').textContent    = s.tech;
+  const learnEl = document.getElementById('t-learn');
+  if (learnEl) learnEl.textContent = s.learn;
+  document.getElementById('t-counter').textContent = `Step ${state.teachStep + 1} of ${STEPS.length}`;
+  document.getElementById('t-prev').disabled = state.teachStep === 0;
+  const nextBtn = document.getElementById('t-next');
+  if (state.teachStep < STEPS.length - 1) { nextBtn.textContent = 'Next  →'; nextBtn.className = 'btn-next'; }
+  else { nextBtn.textContent = 'Try Live Measurement'; nextBtn.className = 'btn-next-last'; }
+  renderTeachChart();
+}
+
+function renderTeachChart() {
+  const s  = STEPS[state.teachStep];
+  const dg = api.demoGraphs;
+  const C  = colors();
+  const wrap2 = document.getElementById('chart-teach2-wrap');
+
+  if (!dg || !dg.graph1) {
+    document.getElementById('t-gtitle').textContent = s.title;
+    wrap2.style.display = 'none';
+    Plotly.react('chart-teach', [{x:[], y:[], type:'scatter', mode:'lines'}],
+      plotLayout({annotations:[{text:'Loading demo data…', x:.5, y:.5, xref:'paper', yref:'paper', showarrow:false, font:{size:13, color:C.font}}]}), PLT_CFG);
+    return;
+  }
+
+  if (!s.showDome) {
+    document.getElementById('t-gtitle').textContent = s.showWave ? 'Cuff Pressure + Oscillometric Waveform' : 'Cuff Pressure';
+    wrap2.style.display = s.showWave ? 'block' : 'none';
+
+    const g1   = dg.graph1;
+    const cut  = s.cuffEnd || 1.0;
+    const maxIdx = Math.floor(g1.x.length * cut);
+    const cx   = g1.x.slice(0, maxIdx), cy = g1.y.slice(0, maxIdx);
+    const maxT = cx.length ? Math.max(...cx) : 65;
+    const shapes = s.sret ? [{type:'line',x0:18,x1:18,y0:0,y1:175,line:{color:'#94A3B8',dash:'dot',width:1}}] : [];
+    const anns   = s.sret ? [{x:19,y:168,text:'Sensor return',showarrow:false,xanchor:'left',font:{color:'#94A3B8',size:10},bgcolor:'transparent'}] : [];
+
+    Plotly.react('chart-teach', [{x:cx, y:cy, type:'scatter', mode:'lines', line:{color:C.ACC, width:2}, hovertemplate:'%{y:.1f} mmHg<extra></extra>'}],
+      plotLayout({shapes, annotations:anns, xaxis:{ticksuffix:'s', range:[0, maxT]}, yaxis:{range:[0,175]}, margin:{l:40,r:20,t:10,b:36}}), PLT_CFG);
+
+    if (s.showWave && dg.graph2) {
+      const g2 = dg.graph2;
+      const wv = g2.x.map((t,i) => ({t, y:g2.y[i]})).filter(p => p.t >= 17 && p.t <= 55);
+      Plotly.react('chart-teach2', [{x:wv.map(p=>p.t), y:wv.map(p=>p.y), type:'scatter', mode:'lines', line:{color:'#16A34A', width:1.5}, hovertemplate:'%{y:.3f}<extra></extra>'}],
+        plotLayout({shapes:[{type:'line',x0:17,x1:55,y0:0,y1:0,line:{color:'#94A3B8',dash:'dot',width:1}}], xaxis:{ticksuffix:'s', range:[17,55]}, yaxis:{range:[-3.5,3.5]}, margin:{l:40,r:20,t:4,b:36}}), PLT_CFG);
+    }
+  } else {
+    document.getElementById('t-gtitle').textContent = s.domeEnd < 1 ? 'Pulse Amplitude Envelope — Building…' : 'Pulse Amplitude Envelope — Complete with BP Markers';
+    wrap2.style.display = 'none';
+
+    const g3  = dg.graph3;
+    const cut = s.domeEnd || 1.0;
+    const maxIdx = Math.floor(g3.x.length * cut);
+    const dx  = g3.x.slice(0, maxIdx), dy = g3.y.slice(0, maxIdx);
+    const xMax = dx.length ? Math.max(...dx) : 155;
+    const xMin = dx.length ? Math.min(...dx) : 20;
+
+    const result = api.lastResult || {};
+    const shapes = (s.marks && result.sys) ? [
+      {type:'line',x0:result.sys,x1:result.sys,y0:0,y1:1.15,line:{color:C.SYS,dash:'dash',width:1.5}},
+      {type:'line',x0:result.map,x1:result.map,y0:0,y1:1.15,line:{color:C.MAP,dash:'dash',width:2}},
+      {type:'line',x0:result.dia,x1:result.dia,y0:0,y1:1.15,line:{color:C.DIA,dash:'dash',width:1.5}},
+    ] : [];
+    const anns = (s.marks && result.sys) ? [
+      {x:result.sys,y:1.1,text:`SYS · ${result.sys}`,showarrow:false,font:{color:C.SYS,size:11,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'},
+      {x:result.map,y:1.1,text:`MAP · ${result.map}`,showarrow:false,font:{color:C.MAP,size:11,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'},
+      {x:result.dia,y:1.1,text:`DIA · ${result.dia}`,showarrow:false,font:{color:C.DIA,size:11,family:"'JetBrains Mono',monospace"},bgcolor:'transparent'},
+    ] : [];
+
+    Plotly.react('chart-teach', [{x:dx, y:dy, type:'scatter', mode:'lines', fill:'tozeroy', fillcolor:C.grad, line:{color:C.MAP, width:2.5}, hovertemplate:'%{x:.0f} mmHg → %{y:.4f}<extra></extra>'}],
+      plotLayout({shapes, annotations:anns, xaxis:{range:[xMax,xMin], title:{text:'Cuff Pressure (mmHg)', font:{size:9}}}, yaxis:{range:[0,1.2], tickformat:'.1f'}, margin:{l:40,r:20,t:10,b:48}}), PLT_CFG);
+  }
+}
+
+function teachNav(dir) {
+  const next = state.teachStep + dir;
+  if (next < 0) return;
+  if (next >= STEPS.length) { leaveTeach(); setMode('measure'); return; }
+  state.teachStep = next;
+  buildStepStrip();
+  renderTeachStep();
+}
+
+/* ═══════════════════════════════════════════════
+   HISTORY MODE
+═══════════════════════════════════════════════ */
+async function renderHistory() {
+  try {
+    const r   = await fetch('/api/history');
+    const d   = await r.json();
+    api.histData = d.history || [];
+  } catch(e) { console.error('renderHistory:', e); api.histData = []; }
+  renderStatGrid();
+  renderHistoryCharts();
+  renderHistTable();
+}
+
+function renderStatGrid() {
+  const h = api.histData;
+  const grid = document.getElementById('stat-grid');
+  if (!h.length) {
+    grid.innerHTML = '<div class="no-data" style="grid-column:span 4">No measurements yet</div>';
+    return;
+  }
+  const avg = k => Math.round(h.reduce((a, m) => a + m[k], 0) / h.length);
+  const stats = [
+    {lbl:'Avg Systolic', val:avg('sys'),   unit:'mmHg', col:'var(--SYS)'},
+    {lbl:'Avg Diastolic',val:avg('dia'),   unit:'mmHg', col:'var(--DIA)'},
+    {lbl:'Avg MAP',      val:avg('map'),   unit:'mmHg', col:'var(--MAP)'},
+    {lbl:'Avg Pulse',    val:avg('pulse'), unit:'bpm',  col:'var(--txt)'},
+  ];
+  grid.innerHTML = stats.map(s => `
+    <div class="stat-card">
+      <div class="stat-lbl">${s.lbl}</div>
+      <div class="stat-val" style="color:${s.col}">${s.val}</div>
+      <div class="stat-sub">${s.unit} · session avg</div>
+    </div>`).join('');
+}
+
+function renderHistoryCharts() {
+  const h = api.histData;
+  const C = colors();
+  if (!h.length) {
+    Plotly.react('chart-trend', [], plotLayout({}), PLT_CFG);
+    return;
+  }
+  const names = h.map((m, i) => `#${m.id || i+1}`);
+  Plotly.react('chart-trend', [
+    {x:names, y:h.map(m=>m.sys), type:'scatter', mode:'lines+markers', line:{color:C.SYS, width:2}, marker:{color:C.SYS, size:6}, hovertemplate:'SYS: %{y}<extra></extra>'},
+    {x:names, y:h.map(m=>m.dia), type:'scatter', mode:'lines+markers', line:{color:C.DIA, width:2}, marker:{color:C.DIA, size:6}, hovertemplate:'DIA: %{y}<extra></extra>'},
+    {x:names, y:h.map(m=>m.map), type:'scatter', mode:'lines+markers', line:{color:C.MAP, width:1.5, dash:'dash'}, marker:{color:C.MAP, size:5}, hovertemplate:'MAP: %{y}<extra></extra>'},
+  ], plotLayout({
+    shapes:[
+      {type:'line',x0:0,x1:h.length-1,y0:120,y1:120,line:{color:C.SYS,dash:'dot',width:1},opacity:.4},
+      {type:'line',x0:0,x1:h.length-1,y0:80, y1:80, line:{color:C.DIA,dash:'dot',width:1},opacity:.4},
+    ],
+    yaxis:{range:[50,155]}, margin:{l:40,r:20,t:10,b:30},
+  }), PLT_CFG);
+}
+
+function renderHistTable() {
+  const h = api.histData, sel = state.histSel;
+  const tbody = document.getElementById('hist-tbody');
+  if (!h.length) { tbody.innerHTML = '<tr><td colspan="9" class="no-data">No measurements yet</td></tr>'; return; }
+  tbody.innerHTML = h.slice().reverse().map((m, ri) => {
+    const i = h.length - 1 - ri;
+    const c = bpCat(m.sys, m.dia), checked = sel.includes(i) ? 'checked' : '', selCls = sel.includes(i) ? 'selected' : '';
+    return `<tr class="${selCls}">
+      <td><input type="checkbox" ${checked} onchange="toggleHistSel(${i})" style="cursor:pointer;accent-color:var(--acc)"></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--txt2)">#${m.id}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px">${m.timestamp || m.time || ''}</td>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;color:var(--SYS)">${m.sys}</span><span style="font-family:'JetBrains Mono',monospace;color:var(--txt2);margin:0 3px">/</span><span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;color:var(--DIA)">${m.dia}</span><span style="font-size:10px;color:var(--txt2);margin-left:4px">mmHg</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--MAP);font-weight:600">${m.map}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:13px">${m.pulse}</td>
+      <td><div style="display:flex;align-items:center;gap:7px"><div style="width:46px;height:6px;background:var(--brd);border-radius:3px;overflow:hidden"><div style="width:${m.quality}%;height:100%;background:${m.quality>=70?'var(--ok)':'#CA8A04'};border-radius:3px"></div></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--txt2)">${m.quality}</span></div></td>
+      <td><span class="badge" style="background:${c.bg};color:${c.c}">${c.label.split('·')[0].trim().split(' ')[0]}</span></td>
+      <td><button class="view-btn" onclick="viewMeas(${i})">View →</button></td>
+    </tr>`;
+  }).join('');
+  const hint = document.getElementById('hist-hint');
+  hint.textContent = sel.length === 0 ? 'Select up to 2 measurements to compare side by side'
+    : sel.length === 1 ? 'Select one more measurement to enable comparison'
+    : '2 measurements selected — ready to compare';
+  const cmpBtn = document.getElementById('cmp-btn');
+  cmpBtn.style.display = sel.length === 2 ? 'block' : 'none';
+}
+
+function toggleHistSel(i) {
+  const s = state.histSel;
+  state.histSel = s.includes(i) ? s.filter(x => x !== i) : s.length < 2 ? [...s, i] : [s[1], i];
+  state.histCmp = false;
+  document.getElementById('cmp-area').style.display = 'none';
+  document.getElementById('hist-table-wrap').style.display = 'block';
+  document.getElementById('cmp-btn').textContent = 'Compare Selected →';
+  renderHistTable();
+}
+
+function viewMeas(i) {
+  state.analyseSource  = 'history';
+  state.analyseHistIdx = i;
+  setMode('analyse');
+}
+
+function toggleCompare() {
+  state.histCmp = !state.histCmp;
+  document.getElementById('cmp-btn').textContent = state.histCmp ? '✕ Close Comparison' : 'Compare Selected →';
+  document.getElementById('hist-table-wrap').style.display = state.histCmp ? 'none' : 'block';
+  const area = document.getElementById('cmp-area');
+  if (state.histCmp) renderCompare(); else area.style.display = 'none';
+}
+
+function renderCompare() {
+  const sel = state.histSel, area = document.getElementById('cmp-area');
+  area.style.display = 'flex';
+  area.innerHTML = sel.map((si, ci) => {
+    const m = api.histData[si], oth = api.histData[sel[1-ci]], c = bpCat(m.sys, m.dia);
+    const border = ci === 0 ? 'var(--SYS)' : 'var(--DIA)';
+    const rows = [['MAP',m.map,oth.map,'mmHg','var(--MAP)'],['Pulse',m.pulse,oth.pulse,'bpm','var(--txt)'],['Quality',m.quality,oth.quality,'/100','var(--txt)']];
+    return `<div class="cmp-card" style="border:2px solid ${border}">
+      <div style="font-size:10px;color:${border};text-transform:uppercase;font-weight:700;margin-bottom:14px;letter-spacing:.8px">${ci===0?'MEASUREMENT A':'MEASUREMENT B'} — #${m.id}</div>
+      <div style="text-align:center;margin-bottom:14px">
+        <div class="cmp-nums">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:48px;font-weight:700;color:var(--SYS);line-height:1">${m.sys}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:30px;color:var(--txt2)">/</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:48px;font-weight:700;color:var(--DIA);line-height:1">${m.dia}</span>
+        </div>
+        <div style="font-size:11px;color:var(--txt2);margin-top:4px">mmHg · ${m.timestamp||m.time||''}</div>
+      </div>
+      <div style="background:${c.bg};border-radius:8px;padding:7px 12px;text-align:center;margin-bottom:16px"><span style="font-size:13px;font-weight:700;color:${c.c}">${c.label}</span></div>
+      ${rows.map(([lbl,v,ov,u,col])=>{const d=v-ov;return`<div class="cmp-row"><span style="font-size:12px;color:var(--txt2)">${lbl}</span><div style="display:flex;align-items:center;gap:8px"><span style="font-family:'JetBrains Mono',monospace;font-weight:600;color:${col}">${v} ${u}</span>${d!==0?`<span style="font-size:11px;color:${d>0?'#DC2626':'#16A34A'};font-weight:700;font-family:'JetBrains Mono',monospace">${d>0?'+':''}${d}</span>`:''}</div></div>`;}).join('')}
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+loadPorts();
+startStatusPoll();
+connectSSE();
+renderAnalyse();
+initLiveChart();
+</script>
+</body>
+</html>

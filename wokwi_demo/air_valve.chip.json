@@ -1,0 +1,12 @@
+{
+  "name": "Air Valve 12V",
+  "author": "OSCI-BP",
+  "pins": [
+    { "number": 1, "name": "IN+", "x": 0, "y": 1,   "side": "left",  "description": "12V Positive" },
+    { "number": 2, "name": "IN-", "x": 0, "y": 2.5, "side": "left",  "description": "To MOSFET Drain" }
+  ],
+  "w": 5, "h": 4,
+  "color": "#1a3a6e",
+  "borderRadius": 2,
+  "description": "12V Solenoid Air Valve — controlled via IRLZ44N MOSFET"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "HC-05",
+  "author": "OSCI-BP",
+  "pins": [
+    { "number": 1, "name": "VCC",   "x": 0, "y": 0.5, "side": "left",  "description": "3.3V-5V Power"     },
+    { "number": 2, "name": "GND",   "x": 0, "y": 1.5, "side": "left",  "description": "Ground"            },
+    { "number": 3, "name": "TXD",   "x": 0, "y": 2.5, "side": "left",  "description": "TX → MCU RX (D0)"  },
+    { "number": 4, "name": "RXD",   "x": 0, "y": 3.5, "side": "left",  "description": "RX ← MCU TX (D1)"  },
+    { "number": 5, "name": "STATE", "x": 5, "y": 1,   "side": "right", "description": "Connection status" },
+    { "number": 6, "name": "EN",    "x": 5, "y": 3,   "side": "right", "description": "Enable / AT mode"  }
+  ],
+  "w": 5, "h": 5,
+  "color": "#1e3a8a",
+  "borderRadius": 2,
+  "description": "HC-05 Bluetooth Serial Module — 9600 baud"
+}

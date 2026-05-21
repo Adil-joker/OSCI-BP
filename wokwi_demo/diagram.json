@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "author": "OSCI-BP – Oscillometric BP Meter (DIT Final Year Project)",
+  "editor": "wokwi",
+  "parts": [
+
+    { "type": "wokwi-arduino-uno", "id": "uno", "top": 300, "left": 350, "attrs": {} },
+
+    { "type": "wokwi-crystal",   "id": "xtal1", "top": 100, "left": 540, "attrs": { "frequency": "16000000" } },
+    { "type": "wokwi-capacitor", "id": "c_x1",  "top": 200, "left": 510, "attrs": { "capacitance": "22e-12" } },
+    { "type": "wokwi-capacitor", "id": "c_x2",  "top": 200, "left": 570, "attrs": { "capacitance": "22e-12" } },
+
+    { "type": "wokwi-pushbutton", "id": "btn_rst",    "top": 100, "left": 350, "attrs": { "color": "white" } },
+    { "type": "wokwi-resistor",   "id": "r_rst",      "top": 108, "left": 460, "attrs": { "value": "10000" } },
+
+    { "type": "wokwi-pushbutton", "id": "btn_ok",     "top": 255, "left": 0,   "attrs": { "color": "green" } },
+    { "type": "wokwi-pushbutton", "id": "btn_mem",    "top": 360, "left": 0,   "attrs": { "color": "red"   } },
+    { "type": "wokwi-pushbutton", "id": "btn_scroll", "top": 465, "left": 0,   "attrs": { "color": "blue"  } },
+    { "type": "wokwi-resistor",   "id": "r_ok",       "top": 245, "left": 160, "rotate": 90, "attrs": { "value": "10000" } },
+    { "type": "wokwi-resistor",   "id": "r_mem",      "top": 350, "left": 160, "rotate": 90, "attrs": { "value": "10000" } },
+    { "type": "wokwi-resistor",   "id": "r_scroll",   "top": 455, "left": 160, "rotate": 90, "attrs": { "value": "10000" } },
+
+    { "type": "wokwi-lcd1602", "id": "lcd1", "top": 30,  "left": 800, "attrs": { "pins": "i2c", "i2c-address": "0x27" } },
+
+    { "type": "chip", "id": "bt1", "top": 230, "left": 800,
+      "attrs": { "src": "hc05.chip.c", "name": "HC-05" } },
+
+    { "type": "wokwi-hx711",      "id": "hx1",  "top": 410, "left": 800, "attrs": {} },
+    { "type": "wokwi-potentiometer","id": "pot1","top": 540, "left": 840,
+      "attrs": { "label": "MPS20N0040D (simulated)" } },
+
+    { "type": "chip", "id": "mos_pump",  "top": 750, "left": 380,
+      "attrs": { "src": "irlz44n.chip.c", "name": "IRLZ44N" } },
+    { "type": "chip", "id": "mos_valve", "top": 750, "left": 600,
+      "attrs": { "src": "irlz44n.chip.c", "name": "IRLZ44N" } },
+    { "type": "wokwi-resistor", "id": "r_gp", "top": 758, "left": 265, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "r_gv", "top": 758, "left": 485, "attrs": { "value": "1000" } },
+
+    { "type": "chip", "id": "pump_chip",  "top": 900, "left": 360,
+      "attrs": { "src": "air_pump.chip.c", "name": "Air Pump 12V" } },
+    { "type": "chip", "id": "valve_chip", "top": 900, "left": 580,
+      "attrs": { "src": "air_valve.chip.c", "name": "Air Valve 12V" } },
+
+    { "type": "chip", "id": "d_pump",  "top": 855, "left": 450,
+      "attrs": { "src": "diode.chip.c", "name": "1N4007" } },
+    { "type": "chip", "id": "d_valve", "top": 855, "left": 670,
+      "attrs": { "src": "diode.chip.c", "name": "1N4007" } },
+
+    { "type": "chip", "id": "lm7805", "top": 650, "left": 1050,
+      "attrs": { "src": "lm7805.chip.c", "name": "LM7805" } },
+    { "type": "wokwi-capacitor", "id": "c_100u", "top": 660, "left": 960,
+      "attrs": { "capacitance": "100e-6" } },
+    { "type": "wokwi-capacitor", "id": "c_100n", "top": 660, "left": 1160,
+      "attrs": { "capacitance": "100e-9" } },
+
+    { "type": "chip", "id": "batt1", "top": 870, "left": 960,
+      "attrs": { "src": "battery18650.chip.c", "name": "18650 3.7V" } },
+    { "type": "chip", "id": "batt2", "top": 870, "left": 1060,
+      "attrs": { "src": "battery18650.chip.c", "name": "18650 3.7V" } },
+    { "type": "chip", "id": "batt3", "top": 870, "left": 1160,
+      "attrs": { "src": "battery18650.chip.c", "name": "18650 3.7V" } },
+
+    { "type": "chip", "id": "tp1", "top": 760, "left": 960,
+      "attrs": { "src": "tp4056.chip.c", "name": "TP4056" } },
+    { "type": "chip", "id": "tp2", "top": 760, "left": 1060,
+      "attrs": { "src": "tp4056.chip.c", "name": "TP4056" } },
+    { "type": "chip", "id": "tp3", "top": 760, "left": 1160,
+      "attrs": { "src": "tp4056.chip.c", "name": "TP4056" } }
+
+  ],
+
+  "connections": [
+
+    ["lcd1:VCC", "uno:5V",    "red",   []],
+    ["lcd1:GND", "uno:GND.1", "black", []],
+    ["lcd1:SDA", "uno:A4",    "blue",  []],
+    ["lcd1:SCL", "uno:A5",    "blue",  []],
+
+    ["bt1:VCC", "uno:5V",    "red",   []],
+    ["bt1:GND", "uno:GND.1", "black", []],
+    ["bt1:TXD", "uno:0",     "green", []],
+    ["bt1:RXD", "uno:1",     "green", []],
+
+    ["hx1:VCC", "uno:5V",    "red",   []],
+    ["hx1:GND", "uno:GND.2", "black", []],
+    ["hx1:DT",  "uno:13",    "green", []],
+    ["hx1:SCK", "uno:A0",    "green", []],
+    ["pot1:VCC", "uno:5V",    "red",   []],
+    ["pot1:GND", "uno:GND.2", "black", []],
+    ["pot1:SIG", "hx1:A+",    "green", []],
+    ["hx1:A-",   "uno:GND.2", "black", []],
+
+    ["r_ok:1",      "uno:5V",    "red",   []],
+    ["r_ok:2",      "uno:10",    "green", []],
+    ["btn_ok:1.l",  "uno:10",    "green", []],
+    ["btn_ok:2.l",  "uno:GND.1", "black", []],
+
+    ["r_mem:1",     "uno:5V",    "red",   []],
+    ["r_mem:2",     "uno:11",    "green", []],
+    ["btn_mem:1.l", "uno:11",    "green", []],
+    ["btn_mem:2.l", "uno:GND.1", "black", []],
+
+    ["r_scroll:1",     "uno:5V",    "red",   []],
+    ["r_scroll:2",     "uno:12",    "green", []],
+    ["btn_scroll:1.l", "uno:12",    "green", []],
+    ["btn_scroll:2.l", "uno:GND.1", "black", []],
+
+    ["r_rst:1",     "uno:5V",    "red",   []],
+    ["r_rst:2",     "uno:RESET", "green", []],
+    ["btn_rst:1.l", "uno:RESET", "green", []],
+    ["btn_rst:2.l", "uno:GND.1", "black", []],
+
+    ["xtal1:1", "c_x1:1",    "gray",  []],
+    ["xtal1:2", "c_x2:1",    "gray",  []],
+    ["c_x1:2",  "uno:GND.1", "black", []],
+    ["c_x2:2",  "uno:GND.1", "black", []],
+
+    ["uno:7",      "r_gp:1",      "orange", []],
+    ["r_gp:2",     "mos_pump:G",  "orange", []],
+    ["mos_pump:S", "uno:GND.2",   "black",  []],
+    ["mos_pump:D", "pump_chip:IN-","orange", []],
+    ["pump_chip:IN+", "lm7805:IN","red",    []],
+    ["d_pump:A",   "mos_pump:D",  "orange", []],
+    ["d_pump:K",   "pump_chip:IN+","orange", []],
+
+    ["uno:6",       "r_gv:1",       "orange", []],
+    ["r_gv:2",      "mos_valve:G",  "orange", []],
+    ["mos_valve:S", "uno:GND.2",    "black",  []],
+    ["mos_valve:D", "valve_chip:IN-","orange", []],
+    ["valve_chip:IN+","lm7805:IN",  "red",    []],
+    ["d_valve:A",   "mos_valve:D",  "orange", []],
+    ["d_valve:K",   "valve_chip:IN+","orange", []],
+
+    ["batt1:-",  "uno:GND.2", "black", []],
+    ["batt1:+",  "batt2:-",   "red",   []],
+    ["batt2:+",  "batt3:-",   "red",   []],
+    ["batt3:+",  "lm7805:IN", "red",   []],
+    ["lm7805:GND","uno:GND.2","black", []],
+    ["lm7805:OUT","uno:5V",   "red",   []],
+    ["c_100u:1", "lm7805:IN", "red",   []],
+    ["c_100u:2", "uno:GND.2", "black", []],
+    ["c_100n:1", "lm7805:OUT","red",   []],
+    ["c_100n:2", "uno:GND.2", "black", []],
+
+    ["tp1:BAT+", "batt1:+",  "red",   []],
+    ["tp1:BAT-", "batt1:-",  "black", []],
+    ["tp2:BAT+", "batt2:+",  "red",   []],
+    ["tp2:BAT-", "batt2:-",  "black", []],
+    ["tp3:BAT+", "batt3:+",  "red",   []],
+    ["tp3:BAT-", "batt3:-",  "black", []]
+
+  ]
+}

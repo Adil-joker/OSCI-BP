@@ -1,0 +1,14 @@
+{
+  "name": "IRLZ44N",
+  "author": "OSCI-BP Project",
+  "pins": [
+    { "number": 1, "name": "G", "x": 0, "y": 1, "side": "left",   "description": "Gate"   },
+    { "number": 2, "name": "D", "x": 2, "y": 0, "side": "top",    "description": "Drain"  },
+    { "number": 3, "name": "S", "x": 2, "y": 2, "side": "bottom", "description": "Source" }
+  ],
+  "w": 4,
+  "h": 3,
+  "borderRadius": 2,
+  "color": "#555555",
+  "description": "N-Channel MOSFET IRLZ44N — Gate HIGH = Drain-Source conducting"
+}

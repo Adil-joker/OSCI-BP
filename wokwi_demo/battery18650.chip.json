@@ -1,0 +1,12 @@
+{
+  "name": "18650 3.7V",
+  "author": "OSCI-BP",
+  "pins": [
+    { "number": 1, "name": "+", "x": 2, "y": 0, "side": "top",    "description": "Positive terminal 3.7V" },
+    { "number": 2, "name": "-", "x": 2, "y": 5, "side": "bottom", "description": "Negative terminal GND"  }
+  ],
+  "w": 4, "h": 5,
+  "color": "#111111",
+  "borderRadius": 3,
+  "description": "18650 Li-Ion Rechargeable Cell 3.7V 2600mAh"
+}
